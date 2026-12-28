@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>BurstLedger</title
+  ><link rel="stylesheet" href="style.css" />
+  <script type="module" src="app.js"></script>
+  <main>
+    <header>
+      <strong>◩　BurstLedger</strong><small>●　Local processing</small>
+    </header>
+    <h1>Find the busiest rolling window in a request log.</h1>
+    <article>
+      <form autocomplete="off">
+        <label for="data"
+          >Request timestamps in milliseconds, in any order</label
+        >
+        <p>Paste a JSON array · up to 1 million entries</p>
+        <textarea
+          id="data"
+          required
+          maxlength="32000000"
+          spellcheck="false"
+          placeholder="[0,100,999,1000,1950]"
+        ></textarea>
+        <label
+          >Window (ms)<input
+            type="number"
+            id="parameter"
+            value="1000"
+            min="1"
+            max="2147483647"
+            required
+        /></label>
+        <button>Analyze →</button> <button type="reset">Clear</button>
+      </form>
+      <section>
+        <h2>Report</h2>
+        <output role="status">Waiting for input</output>
+        <dl></dl>
+        <a download="burst-ledger.json" hidden>Download JSON ↓</a>
+      </section>
+    </article>
+    <details>
+      <summary>Method · Two pointers</summary>
+      <p>
+        Sort a private copy. For each right endpoint discard timestamps at least
+        one window behind. The left pointer can only advance, so each event
+        expires once. The earliest endpoint wins ties. The window excludes its
+        left boundary and includes its right. Sorting accommodates late arrivals
+        at O(n log n) time and O(n) space. Already sorted feeds could skip
+        sorting with a separate ordered interface.
+      </p>
+    </details>
+  </main>
+</html>
