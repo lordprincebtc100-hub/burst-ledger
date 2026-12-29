@@ -24,6 +24,12 @@ Choose **Download JSON** to save a copy of the results as a text file, or **Clea
 
 ---
 
+## Window boundary and equal peaks
+
+A request at 1,000 ms falls outside a window starting at 0 ms. Two windows tie at two requests, so the first peak ends at 999 ms.
+
+[Calculation](src/engine.ts) · [Regression test](tests/check.mjs) · [Related work: Downtime Calculator](https://github.com/lordprincebtc100-hub/outage-atlas) · [Portfolio](https://github.com/lordprincebtc100-hub/data-analysis-portfolio)
+
 ## Developer quickstart
 
 Install Node.js 24 and run from the repository root.

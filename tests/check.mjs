@@ -112,3 +112,7 @@ test("reject decimal and exponent coercion", () => {
   for (const s of ["[1e-400]", "[9007199254740990.1]"])
     assert.throws(() => run(s), /whole numbers/);
 });
+
+test("Window boundary and equal peaks", () => {
+  assert.deepEqual(analyze([0, 999, 1000], 1000), { peak: 2, endMs: 999 });
+});
