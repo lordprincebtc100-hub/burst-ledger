@@ -67,13 +67,16 @@
             max="2147483647"
             required
         /></label>
+        <label for="capacity">Optional maximum requests per chosen window</label>
+        <input id="capacity" type="number" min="0" max="2147483647" step="1" placeholder="100" aria-describedby="capacity-note" />
+        <p id="capacity-note">Enter the request-count budget for this exact window length, not requests per second unless the window is one second. Leave blank for the original peak report.</p>
         <button>Analyze →</button> <button type="reset">Clear</button>
       </form>
       <section>
         <h2>Report</h2>
         <output role="status">Waiting for input</output>
         <dl></dl>
-        <p>Peak per second normalises the busiest window to a rate. A short spike may exceed sustained demand. Compare equal window lengths before changing capacity.</p>
+        <p>Peak per second normalises the busiest window to a rate. A short spike may exceed sustained demand. Compare equal window lengths before changing capacity. With an optional budget, the report counts distinct observed arrival endpoints above the budget (all simultaneous requests count together) and reports remaining or excess requests at the busiest endpoint. It does not simulate a token-bucket limiter, estimate rejected requests, or prove sustained capacity. A negative window start means the lookback crosses the timestamp origin; ensure complete trace coverage before drawing conclusions.</p>
         <a download="peak-traffic-finder.json" hidden>Download JSON ↓</a>
       </section>
     </article>

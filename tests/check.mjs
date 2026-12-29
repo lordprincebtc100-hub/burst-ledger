@@ -127,3 +127,69 @@ test("operational report includes the decision context", async () => {
   assert.equal(report.peakPerSecond, 2);
   assert.throws(() => operationalReport("[1e-400]", 1));
 });
+
+test("capacity budget explains peak excess and earliest exceedance", async () => {
+  const { capacityBudgetReport } = await import("../dist/engine.js");
+  const r = capacityBudgetReport("[1000,0,999,1001,1002]", 1000, 2);
+  assert.equal(r.peak, 4);
+  assert.equal(r.endMs, 1002);
+  assert.equal(r.peakWindowStartExclusiveMs, 2);
+  assert.equal(r.excessRequestsAtPeak, 2);
+  assert.equal(r.remainingCapacityRequests, 0);
+  assert.equal(r.evaluatedArrivalWindows, 5);
+  assert.equal(r.overBudgetArrivalWindows, 2);
+  assert.equal(r.firstExceededEndMs, 1001);
+});
+test("duplicate timestamps count together, equality meets budget, ties are earliest", async () => {
+  const { capacityBudgetReport } = await import("../dist/engine.js");
+  const r = capacityBudgetReport("[10,0,0,10]", 10, 2);
+  assert.equal(r.peak, 2);
+  assert.equal(r.endMs, 0);
+  assert.equal(r.peakWindowStartExclusiveMs, -10);
+  assert.equal(r.evaluatedArrivalWindows, 2);
+  assert.equal(r.overBudgetArrivalWindows, 0);
+  assert.equal("firstExceededEndMs" in r, false);
+  assert.equal(capacityBudgetReport("[10,0,0,10]", 10, 1).firstExceededEndMs, 0);
+  assert.equal(capacityBudgetReport("[10,0,0,10]", 10, 3).remainingCapacityRequests, 1);
+});
+test("capacity report agrees with independent discrete endpoint brute force", async () => {
+  const { capacityBudgetReport } = await import("../dist/engine.js");
+  let state = 37;
+  function next() { state = (1664525 * state + 1013904223) >>> 0; return state; }
+  for (let i = 0; i < 250; i++) {
+    const values = Array.from({length: 1 + next()%40}, () => next()%35);
+    const window = 1 + next()%10, budget = next()%20;
+    const times = [...new Set(values)].sort((a,b) => a-b);
+    const evaluated = times.map(end => ({end, count:values.filter(x => x <= end && x > end-window).length}));
+    const peak = Math.max(...evaluated.map(x => x.count));
+    const over = evaluated.filter(x => x.count > budget);
+    const r = capacityBudgetReport(JSON.stringify(values), window, budget);
+    assert.equal(r.peak, peak);
+    assert.equal(r.endMs, evaluated.find(x => x.count === peak).end);
+    assert.equal(r.evaluatedArrivalWindows, times.length);
+    assert.equal(r.overBudgetArrivalWindows, over.length);
+    assert.equal(r.firstExceededEndMs, over[0]?.end);
+    assert.equal(r.remainingCapacityRequests, Math.max(0,budget-peak));
+    assert.equal(r.excessRequestsAtPeak, Math.max(0,peak-budget));
+  }
+});
+test("capacity validates input and does not change original contracts", async () => {
+  const { capacityBudgetReport, operationalReport } = await import("../dist/engine.js");
+  for (const budget of [-1, 1.5, Infinity, 2147483648, "2"])
+    assert.throws(() => capacityBudgetReport("[0]",1000,budget));
+  assert.equal(capacityBudgetReport("[0]",1,0).excessRequestsAtPeak,1);
+  const huge = capacityBudgetReport(JSON.stringify([Number.MAX_SAFE_INTEGER]),2147483647,0);
+  assert.equal(huge.peakWindowStartExclusiveMs, Number.MAX_SAFE_INTEGER-2147483647);
+  assert.throws(() => capacityBudgetReport("[]",1,1));
+  assert.throws(() => capacityBudgetReport("[0,1e-400]",1,1));
+  assert.throws(() => capacityBudgetReport("[0]",0,1));
+  assert.equal("capacityBudgetRequests" in operationalReport("[0]",1000),false);
+  assert.deepEqual(run("[0]",1000), {peak:1,endMs:0});
+});
+test("capacity worker export and invalid parameter", async () => {
+  globalThis.self = globalThis;
+  const { handle } = await import("../dist/worker.js");
+  const r = handle({text:"[0,0,1]",parameter:1,capacityRequests:1});
+  assert.equal(r.report.excessRequestsAtPeak,1);
+  assert.ok(handle({text:"[0]",parameter:1,capacityRequests:-1}).error);
+});

@@ -2,6 +2,7 @@ import type { Reply, RequestData } from "./worker.js";
 const form = document.querySelector("form")!,
   input = document.querySelector("textarea")!,
   parameter = document.querySelector<HTMLInputElement>("#parameter")!,
+  capacity = document.querySelector<HTMLInputElement>("#capacity")!,
   status = document.querySelector("output")!,
   results = document.querySelector("dl")!,
   download = document.querySelector<HTMLAnchorElement>("a")!;
@@ -47,7 +48,9 @@ form.onsubmit = (e) => {
         status.textContent = data.error;
         return;
       }
-      status.textContent = "Analysis complete";
+      status.textContent = "excessRequestsAtPeak" in data.report
+        ? (data.report.excessRequestsAtPeak === 0 ? "Within budget in this sample" : "Capacity budget exceeded in this sample")
+        : "Analysis complete";
       for (const [key, value] of Object.entries(data.report)) {
         const term = document.createElement("dt"),
           metric = document.createElement("dd");
@@ -62,10 +65,9 @@ form.onsubmit = (e) => {
       );
       download.hidden = false;
     };
-    worker.postMessage({
-      text: input.value,
-      parameter: parameter.valueAsNumber,
-    } satisfies RequestData);
+    const request: RequestData = { text: input.value, parameter: parameter.valueAsNumber };
+    if (capacity.value) request.capacityRequests = capacity.valueAsNumber;
+    worker.postMessage(request);
   } catch {
     clear();
     status.textContent =

@@ -9,7 +9,7 @@ function integer(x: unknown): x is number {
 function validRow(v: unknown): v is Observation {
   return integer(v);
 }
-export function analyze(a: readonly Observation[], k = 1000) {
+function validateInput(a: readonly Observation[], k: number) {
   if (!Array.isArray(a) || a.length === 0 || a.length > 1000000)
     throw new RangeError("Provide 1 to 1,000,000 observations");
   if (!Number.isSafeInteger(k) || k < 1 || k > 2147483647)
@@ -17,6 +17,9 @@ export function analyze(a: readonly Observation[], k = 1000) {
   for (let i = 0; i < a.length; i++)
     if (!validRow(a[i]))
       throw new TypeError("Invalid observation at index " + i);
+}
+export function analyze(a: readonly Observation[], k = 1000) {
+  validateInput(a, k);
   // Two pointers
 
   const sorted = a.slice().sort((x, y) => x - y);
@@ -56,4 +59,50 @@ export function operationalReport(text: string, parameter: number) {
   const report = analyze(values, parameter);
   const count = values.length;
   return { ...report, observations: count, windowMs: parameter, peakPerSecond: report.peak * 1000 / parameter };
+}
+
+/**
+ * Assess a fixed request-count budget in the same sliding window as the peak.
+ * Each distinct observed arrival timestamp is evaluated exactly once after
+ * counting all simultaneous arrivals. This does not simulate a rate limiter,
+ * predict future traffic, or measure time spent above capacity.
+ */
+export function capacityBudgetReport(text: string, windowMs: number, capacityRequests: number) {
+  const values = parseBatch(text);
+  validateInput(values, windowMs);
+  if (!integer(capacityRequests) || capacityRequests > 2147483647)
+    throw new RangeError("Capacity must be a whole request count from 0 to 2147483647");
+  const sorted = values.slice().sort((a, b) => a - b);
+  let left = 0, right = 0, peak = 0, endMs = 0,
+    evaluatedArrivalWindows = 0, overBudgetArrivalWindows = 0;
+  let firstExceededEndMs: number | undefined;
+  while (right < sorted.length) {
+    const time = sorted[right]!;
+    // Include all requests with the same timestamp before judging this endpoint.
+    while (right < sorted.length && sorted[right] === time) right++;
+    while (time - sorted[left]! >= windowMs) left++;
+    const count = right - left;
+    evaluatedArrivalWindows++;
+    if (count > peak) {
+      peak = count;
+      endMs = time;
+    }
+    if (count > capacityRequests) {
+      overBudgetArrivalWindows++;
+      if (firstExceededEndMs === undefined) firstExceededEndMs = time;
+    }
+  }
+  return {
+    peak, endMs,
+    observations: sorted.length,
+    windowMs,
+    peakPerSecond: peak * 1000 / windowMs,
+    peakWindowStartExclusiveMs: endMs - windowMs,
+    capacityBudgetRequests: capacityRequests,
+    remainingCapacityRequests: Math.max(0, capacityRequests - peak),
+    excessRequestsAtPeak: Math.max(0, peak - capacityRequests),
+    evaluatedArrivalWindows,
+    overBudgetArrivalWindows,
+    ...(firstExceededEndMs === undefined ? {} : { firstExceededEndMs }),
+  };
 }

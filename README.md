@@ -100,4 +100,9 @@ A historical peak does not predict future capacity needs. See the [deployment, d
 
 ## Operational report
 
-Peak per second normalises the busiest window to a rate. A short spike may exceed sustained demand. Compare equal window lengths before changing capacity. The browser JSON export includes the observation count. The existing run and analyze functions retain their original result shape.
+Peak per second normalises the busiest window to a rate. A short spike may exceed sustained demand. Compare equal window lengths before changing capacity.
+
+### Optional capacity budget
+Enter the maximum number of requests allowed in the **selected sliding window**, rather than a rate unless that window is exactly one second. With `[1000,0,999,1001,1002]`, a 1,000 ms window and a budget of 2, the peak is 4 at 1,002 ms, the excess is 2, and exactly two of five distinct arrival endpoints exceeded the budget; the first ended at 1,001 ms. Simultaneous observations count together, and the left boundary remains exclusive. The optional JSON fields include the peak window's exclusive start, budget, remaining/excess count, total evaluated distinct arrival endpoints, number over budget and the first exceeded end if any. This helps select a realistic test workload. It does **not** simulate actual token-bucket throttling, duration spent over budget, rejected requests, future demand or system throughput capacity. Use complete representative records, a common timestamp clock and an independently agreed budget; a negative start means the lookback crosses the timestamp origin.
+
+Node integrations can call `capacityBudgetReport(text, windowMs, capacityRequests)` with a nonnegative whole-number count up to 2,147,483,647. Existing `run`, `analyze` and `operationalReport` remain stable. Counts and comparisons are exact; the displayed rate is descriptive. The browser JSON export includes the observation count. The existing run and analyze functions retain their original result shape.
