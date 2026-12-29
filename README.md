@@ -97,3 +97,7 @@ Run `npm run build` and publish only `dist/` on an HTTPS static host with JavaSc
 ## Release and privacy
 
 A historical peak does not predict future capacity needs. See the [deployment, data handling and recovery checklist](RELEASE.md).
+
+## Operational report
+
+Peak per second normalises the busiest window to a rate. A short spike may exceed sustained demand. Compare equal window lengths before changing capacity. The browser JSON export includes the observation count. The existing run and analyze functions retain their original result shape.

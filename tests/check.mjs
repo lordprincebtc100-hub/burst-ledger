@@ -46,7 +46,11 @@ test("worker integration", async () => {
     let result;
     globalThis.postMessage = (x) => (result = x);
     self.onmessage({ data: { text, parameter: 1000 } });
-    if (text.length > 2) assert.deepEqual(result.report, reference(sample));
+    if (text.length > 2) {
+      assert.equal(result.report.observations, sample.length);
+      for (const [field, value] of Object.entries(reference(sample)))
+        assert.equal(result.report[field], value);
+    }
     else assert.ok(result.error);
   }
 });
@@ -115,4 +119,11 @@ test("reject decimal and exponent coercion", () => {
 
 test("Window boundary and equal peaks", () => {
   assert.deepEqual(analyze([0, 999, 1000], 1000), { peak: 2, endMs: 999 });
+});
+
+test("operational report includes the decision context", async () => {
+  const { operationalReport } = await import("../dist/engine.js");
+  const report = operationalReport("[0,1,1000]", 1000);
+  assert.equal(report.peakPerSecond, 2);
+  assert.throws(() => operationalReport("[1e-400]", 1));
 });
