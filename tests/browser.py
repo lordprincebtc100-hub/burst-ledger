@@ -33,6 +33,28 @@ def check(browser, directory):
                 page.click("a[download]")
             report = json.loads(dl.value.path().read_text())
             assert len(report) == page.locator("dd").count()
+            if page.locator("#capacity").count():
+                page.fill("textarea", "[1000,0,999,1001,1002]")
+                page.fill("#parameter", "1000")
+                page.fill("#capacity", "2")
+                page.click("button:first-of-type")
+                with page.expect_download() as dl:
+                    page.click("a[download]")
+                report = json.loads(dl.value.path().read_text())
+                assert report["peak"] == 4
+                assert report["excessRequestsAtPeak"] == 2
+                assert report["overBudgetArrivalWindows"] == 2
+                assert report["firstExceededEndMs"] == 1001
+                assert page.locator("output").inner_text() == "Capacity budget exceeded in this sample"
+                assert len(report) == page.locator("dd").count()
+                page.fill("#capacity", "4")
+                page.click("button:first-of-type")
+                with page.expect_download() as dl:
+                    page.click("a[download]")
+                report = json.loads(dl.value.path().read_text())
+                assert report["excessRequestsAtPeak"] == 0
+                assert "firstExceededEndMs" not in report
+                assert page.locator("output").inner_text() == "Within budget in this sample"
         else:
             page.click(".primary")
             assert page.inner_text("[role=alert]")

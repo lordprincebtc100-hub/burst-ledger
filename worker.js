@@ -1,7 +1,7 @@
-import { operationalReport } from "./engine.js";
-export function handle({ text, parameter }) {
+import { capacityBudgetReport, operationalReport } from "./engine.js";
+export function handle({ text, parameter, capacityRequests }) {
     try {
-        return { report: operationalReport(text, parameter) };
+        return { report: capacityRequests === undefined ? operationalReport(text, parameter) : capacityBudgetReport(text, parameter, capacityRequests) };
     }
     catch (e) {
         return {

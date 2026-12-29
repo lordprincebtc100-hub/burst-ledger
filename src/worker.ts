@@ -1,9 +1,9 @@
-import { operationalReport } from "./engine.js";
-export type RequestData = { text: string; parameter: number };
-export type Reply = { report: ReturnType<typeof operationalReport> } | { error: string };
-export function handle({ text, parameter }: RequestData): Reply {
+import { capacityBudgetReport, operationalReport } from "./engine.js";
+export type RequestData = { text: string; parameter: number; capacityRequests?: number };
+export type Reply = { report: ReturnType<typeof operationalReport> | ReturnType<typeof capacityBudgetReport> } | { error: string };
+export function handle({ text, parameter, capacityRequests }: RequestData): Reply {
   try {
-    return { report: operationalReport(text, parameter) };
+    return { report: capacityRequests === undefined ? operationalReport(text, parameter) : capacityBudgetReport(text, parameter, capacityRequests) };
   } catch (e) {
     return {
       error:
