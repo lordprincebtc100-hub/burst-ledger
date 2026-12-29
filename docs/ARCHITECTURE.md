@@ -1,4 +1,4 @@
-# BurstLedger architecture
+# Peak Traffic Finder architecture
 
 ## Decision and invariant
 

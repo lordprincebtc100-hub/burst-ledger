@@ -1,4 +1,4 @@
-# Contributing to BurstLedger
+# Contributing to Peak Traffic Finder
 
 Use Node 24 and npm ci. Work on a topic branch. Start with a failing case in tests/check.mjs and include the smallest input that demonstrates the issue. Preserve the timestampMs contract and document breaking changes.
 

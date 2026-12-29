@@ -7,20 +7,45 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
   />
-  <title>BurstLedger</title
+  <title>Peak Traffic Finder</title
   ><link rel="stylesheet" href="style.css" />
   <script type="module" src="app.js"></script>
   <main>
     <header>
-      <strong>◩　BurstLedger</strong><small>●　Local processing</small>
+      <strong>◩　Peak Traffic Finder</strong><small>●　Local processing</small>
     </header>
-    <h1>Find the busiest rolling window in a request log.</h1>
+    <h1>When did the most requests arrive at once?</h1>
+    <p>
+      Imagine a ticket sale opening at noon. A website can look quiet over a
+      whole minute and still receive a rush of orders in one second. This tool
+      finds the busiest stretch of time in a list of requests.
+    </p>
+    <details>
+      <summary>How it works and an example</summary>
+      <p>
+        Enter the time of each request in milliseconds, measured from the same
+        starting point. The tool puts the times in order. At each request, it
+        looks back over the period you chose and counts the requests still
+        inside it. It leaves out anything exactly one full period earlier.
+      </p>
+      <code> [1000,0,999,1001,1002] </code>
+      <p>Set the window to 1,000 milliseconds (one second). Select Analyze.</p>
+      <p>
+        Peak is 4 and End Ms is 1,002. The busiest second includes requests at
+        999, 1,000, 1,001 and 1,002 milliseconds. The request at zero is too
+        early.
+      </p>
+      <p>
+        Use the peak to plan a load test. It counts requests, so one person
+        refreshing a page can count more than once.
+      </p>
+    </details>
     <article>
       <form autocomplete="off">
         <label for="data"
           >Request timestamps in milliseconds, in any order</label
         >
-        <p>Paste a JSON array · up to 1 million entries</p>
+        <p>Paste a list like the example below, including the brackets.</p>
         <textarea
           id="data"
           required
@@ -43,7 +68,7 @@
         <h2>Report</h2>
         <output role="status">Waiting for input</output>
         <dl></dl>
-        <a download="burst-ledger.json" hidden>Download JSON ↓</a>
+        <a download="peak-traffic-finder.json" hidden>Download JSON ↓</a>
       </section>
     </article>
     <details>

@@ -1,8 +1,30 @@
-# BurstLedger
+# Peak Traffic Finder
 
-Find the busiest rolling window in a request log. This local web application and strict TypeScript library use two pointers. The browser processes each batch in a dedicated worker. No server, API credentials or runtime packages are required.
+[Open the calculator](https://lordprincebtc100-hub.github.io/burst-ledger/) · [Technical design](docs/ARCHITECTURE.md)
 
-## Quickstart
+## When did the most requests arrive at once?
+
+Imagine a ticket sale opening at noon. A website can look quiet over a whole minute and still receive a rush of orders in one second. This tool finds the busiest stretch of time in a list of requests.
+
+## How it works
+
+Enter the time of each request in milliseconds, measured from the same starting point. The tool puts the times in order. At each request, it looks back over the period you chose and counts the requests still inside it. It leaves out anything exactly one full period earlier.
+
+## Try it in your browser
+
+1. Copy `[1000,0,999,1001,1002]` into the box, including the square brackets.
+2. Set the window to 1,000 milliseconds (one second).
+3. Select **Analyze**. Your browser does the calculation on your device.
+
+**Reading the report** — Peak is 4 and End Ms is 1,002. The busiest second includes requests at 999, 1,000, 1,001 and 1,002 milliseconds. The request at zero is too early.
+
+Use the peak to plan a load test. It counts requests, so one person refreshing a page can count more than once.
+
+Choose **Download JSON** to save a copy of the results as a text file, or **Clear** to start again.
+
+---
+
+## Developer quickstart
 
 Install Node.js 24 and run from the repository root.
 
